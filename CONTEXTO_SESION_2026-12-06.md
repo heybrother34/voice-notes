@@ -1,0 +1,119 @@
+# Contexto de sesion - Voice Notes
+
+**Fecha:** 2026-12-06
+**Proposito:** Documento de traspaso para continuar el trabajo en otra sesion. No contiene valores secretos.
+
+## Proyecto
+
+- Repositorio: https://github.com/heybrother34/voice-notes
+- Carpeta local: `voice-notes/` dentro del workspace actual.
+- El sitio ya no esta servido por Netlify. Se migro a un Cloudflare Worker.
+- URL activa: https://voice-notes.ulloaa292.workers.dev/
+- La URL antigua/supuesta `https://voice-notes.pages.dev/` da 404; no es el host real.
+- Branch publicado: `main`.
+- Commits recientes:
+  - `94c6dd0` - funciones Cloudflare Pages para la API de notas y cambios de interfaz.
+  - `868815b` - entrypoint de Cloudflare Worker y configuracion Wrangler.
+  - `75b1c9f` - compatibilidad con nombres alternativos de credenciales Google y codigo diagnostico seguro.
+
+## Arquitectura actual
+
+- Frontend estatico: `public/`.
+- Worker entrypoint: `src/worker.js`.
+- Configuracion Wrangler: `wrangler.jsonc`, nombre de Worker `voice-notes`, assets en `public/`.
+- API de notas:
+  - `GET /api/voice-notes`: lista notas de Drive.
+  - `POST /api/voice-notes`: recibe `multipart/form-data` para audio, texto o imagen.
+  - `GET /api/voice-notes/:id`: sirve el contenido de Drive.
+- Logica Cloudflare/API: `functions/api/voice-notes/` y `functions/_shared/google-drive.js`.
+- El Worker enruta `/api/voice-notes*` y sirve el resto desde `env.ASSETS`.
+- Los endpoints Netlify siguen en `netlify/functions/`, pero no se ejecutan en el Worker Cloudflare.
+
+## Hosting y despliegues
+
+- El equipo Netlify esta en plan Free y el deploy anterior fue rechazado por exceso de creditos mensuales.
+- Netlify ya no es el host de produccion usado para la app.
+- Se autentico Wrangler por OAuth y se verifico la cuenta Cloudflare del propietario.
+- `npx wrangler deploy --dry-run` paso.
+- Se desplego directamente con Wrangler al Worker `voice-notes`.
+- Version de Worker de la ultima publicacion: `81819367-3bfb-4db2-a43f-e7f1447d3cf1`.
+- Los cambios de codigo se empujaron a `origin/main`; no se confirmo que un pipeline de GitHub haga el deploy automatico, asi que Wrangler se uso para publicar.
+
+## Estado de Google Drive
+
+Los secrets existen en el Worker con estos nombres (solo nombres; no incluir valores en este documento):
+
+- `GOOGLE_DRIVE_CLIENT_ID`
+- `GOOGLE_DRIVE_CLIENT_SECRET`
+- `GOOGLE_DRIVE_FOLDER_ID`
+- `GOOGLE_REFRESH_TOKEN`
+
+La funcion compartida acepta tanto `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` como los nombres observados `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET`. La carpeta se lee desde `GOOGLE_DRIVE_FOLDER_ID`.
+
+**Bloqueo actual:** `GET https://voice-notes.ulloaa292.workers.dev/api/voice-notes` responde `HTTP 500` con codigo diagnostico `google_oauth_401`. El Worker encuentra las variables, pero Google rechaza el intercambio del refresh token. Hay que generar un refresh token nuevo usando exactamente el Client ID y Client Secret actuales, scope `https://www.googleapis.com/auth/drive`, guardarlo como `GOOGLE_REFRESH_TOKEN` en los secrets del Worker y desplegar una nueva version. No compartir credenciales por chat.
+
+La API devuelve un error generico junto con un codigo no sensible: `configuration_missing`, `google_oauth_<status>`, `google_drive_<status>` o `storage_failure`.
+
+## Audio y n8n
+
+- El frontend envia el audio guardado a la API del mismo origen y tambien al webhook de n8n.
+- Webhook: `https://n8n.tonyulloamedia.com/webhook/elvia-web-voice`.
+- Workflow duplicado de n8n: `EvCdgpcWrIqnC84V`.
+- Workflow original: `DU1XSEg8gXYuZwAO`; se mantuvo intacto.
+- La copia fue publicada/activada por MCP y conecta audio web a la rama de transcripcion.
+- Debe verificarse una ejecucion real de audio cuando Drive ya funcione.
+
+## Permisos de microfono
+
+- El frontend usa `getUserMedia` al iniciar grabacion.
+- Se anadio chequeo/estado del permiso y textos de error para permiso denegado o microfono no disponible.
+- El navegador recuerda el permiso por origen mientras el usuario no lo revoque.
+
+## Notificaciones push: pendientes
+
+- Hay interfaz y funciones de push desarrolladas en el codigo historico de Netlify (Web Push, VAPID y almacenamiento de suscripciones).
+- La infraestructura de notificaciones aun no se migro y enruto completamente al Worker Cloudflare.
+- Los endpoints `/api/push/*` no estan manejados por `src/worker.js` actualmente.
+- No se activo el horario de saludo/medicina en n8n; la operacion MCP para anadirlo fue cancelada.
+- Por lo tanto, push y recordatorios no deben considerarse operativos en el deploy actual.
+
+## Variables de entorno
+
+- Las variables de Netlify no se comparten automaticamente con Cloudflare.
+- Los valores de Client Secret y Refresh Token deben permanecer como Secrets.
+- Client ID y Folder ID pueden ser variables normales, aunque pueden seguir como Secrets.
+- No imprimir valores con `netlify env:list --json`; listar solo claves o usar `wrangler secret list`.
+
+## Ultima comprobacion
+
+- `GET /` en el Worker responde `200`.
+- `GET /api/voice-notes` responde `500` con diagnostico `google_oauth_401`.
+- `wrangler secret list --name voice-notes` mostro los cuatro secrets anteriores.
+- No se envio ni guardo una nota de prueba.
+
+## Siguiente paso recomendado
+
+1. Generar un refresh token OAuth nuevo con el Client ID y Client Secret actualmente guardados en el Worker.
+2. Actualizar el secret `GOOGLE_REFRESH_TOKEN` en Cloudflare y desplegar una nueva version del Worker.
+3. Probar `GET /api/voice-notes`; se considera bien cuando responde `200` y una lista JSON, mostrando solo la cantidad en cualquier reporte.
+4. Guardar una nota de prueba y verificar que se subio a la carpeta de Google Drive.
+5. Verificar que n8n recibe el audio y completa su flujo de transcripcion.
+6. Si se retoman los avisos diarios, migrar `/api/push/*` a Cloudflare Workers y decidir como almacenar suscripciones VAPID de forma persistente.
+
+## Registro de actividad
+
+### 2026-12-06 - Credenciales Cloudflare y lectura de Drive verificadas
+
+- Wrangler muestra los cuatro secrets requeridos en el Worker `voice-notes`: `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_FOLDER_ID` y `GOOGLE_REFRESH_TOKEN`. No se registraron valores.
+- El endpoint `GET https://voice-notes.ulloaa292.workers.dev/api/voice-notes` respondio `HTTP 200` y una lista de 0 notas.
+- Esto confirma que el Worker puede autenticarse con Google y listar la carpeta configurada.
+- No se creo ninguna nota de prueba ni se verifico aun el POST de audio o el procesamiento de n8n.
+- Proximo hito: grabar una nota breve desde la app, confirmar que se guarda en Drive y que llega al workflow de n8n.
+
+### 2026-12-06 - Corregido contador de grabacion
+
+- El contador ahora se detiene inmediatamente cuando se pulsa el boton para finalizar la nota; el evento `MediaRecorder.onstop` conserva la limpieza como respaldo.
+- Validacion: `node --check public/app.js` y `wrangler deploy --dry-run` pasaron.
+- Despliegue directo de Wrangler completado al Worker `voice-notes`; version `49d81ff7-49f0-4616-a088-c16e5dded5ef`.
+- Verificacion publica de `/app.js`: `HTTP 200` y contiene `stopTimer`.
+- Pendiente: probar manualmente grabar/detener en el navegador; aun no se ha probado una escritura de nota a Drive.

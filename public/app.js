@@ -139,8 +139,15 @@ function renderTimer() {
   timer.textContent = formatDuration(Math.floor((Date.now() - startedAt) / 1000));
 }
 
+function stopTimer() {
+  if (timerId !== undefined) clearInterval(timerId);
+  timerId = undefined;
+  if (startedAt) renderTimer();
+}
+
 async function toggleRecording() {
   if (recorder?.state === "recording") {
+    stopTimer();
     recorder.stop();
     return;
   }
@@ -152,7 +159,7 @@ async function toggleRecording() {
   };
   recorder.onstop = () => {
     stream.getTracks().forEach((track) => track.stop());
-    clearInterval(timerId);
+    stopTimer();
     recordButton.classList.remove("recording");
     recordButton.setAttribute("aria-label", "Empezar a grabar");
     recordHint.textContent = "Revisa la grabación y guárdala";
@@ -164,6 +171,7 @@ async function toggleRecording() {
   };
   recorder.start();
   startedAt = Date.now();
+  renderTimer();
   timerId = setInterval(renderTimer, 250);
   recordButton.classList.add("recording");
   recordButton.setAttribute("aria-label", "Detener grabación");
