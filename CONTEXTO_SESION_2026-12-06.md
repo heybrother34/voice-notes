@@ -128,3 +128,12 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - El codigo usa los scopes `spreadsheets`, `documents` y `drive` dentro del JWT de la cuenta de servicio.
 - `TELEGRAM_BOT_TOKEN` y `TARGET_CHAT_ID` son necesarios solo si se conservan respuestas o cron por Telegram. Para el sitio web debe añadirse una ruta que reciba el audio, transcriba, procese, guarde y devuelva JSON/texto al navegador.
 - El codigo JavaScript convertido fue recibido como texto en esta sesion, pero todavia no se ha incorporado al repositorio `voice-notes/`. Requiere integrarlo como modulo Cloudflare antes de montarlo en produccion.
+
+### 2026-12-06 - Caja accesible para respuesta web
+
+- Se añadio debajo del boton rojo una caja blanca de alto contraste con texto grande y legible para mostrar la respuesta de Elvia.
+- La interfaz intenta leer campos `reply`, `output` o `text` de la respuesta del webhook web.
+- La entrada sigue siendo el audio grabado desde el sitio; la respuesta se mostrara cuando el webhook activo devuelva JSON.
+- Validacion: sintaxis de `public/app.js` y dry-run de Wrangler pasaron.
+- Despliegue directo completado al Worker `voice-notes`; verifique HTML y JS publicados con HTTP 200.
+- Pendiente: integrar el modulo JavaScript completo de OpenAI/Google con una ruta web dedicada y probar una nota real.

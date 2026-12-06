@@ -30,6 +30,10 @@ body { margin: 0; min-height: 100vh; color: var(--text); background: radial-grad
 .compact-heading { padding-bottom: 28px; }
 .view-copy { max-width: 500px; margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .recorder { min-height: 280px; }
+.elvia-response { width: min(720px, calc(100vw - 48px)); margin-top: 30px; padding: 22px 24px; border: 2px solid #dcebd9; border-radius: 8px; background: #fffdf7; color: #171912; box-shadow: 0 14px 38px rgba(0, 0, 0, .28); }
+.elvia-response.hidden { display: none; }
+.elvia-response-label { margin: 0 0 10px; color: #4d5548; font: 700 12px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+.elvia-response-text { margin: 0; color: #11120f; font-size: clamp(21px, 3vw, 30px); line-height: 1.42; font-weight: 600; overflow-wrap: anywhere; }
 .recorder .record-button { width: 132px; height: 132px; }
 .recorder .timer { margin-top: 22px; }
 .archive-section { margin-top: 34px; }

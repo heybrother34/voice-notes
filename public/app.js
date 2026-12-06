@@ -13,6 +13,8 @@ const photoPreview = document.querySelector("#photo-preview");
 const photoPreviewImage = document.querySelector("#photo-preview-image");
 const challengeResponse = document.querySelector("#challenge-response");
 const toast = document.querySelector("#toast");
+const elviaResponse = document.querySelector("#elvia-response");
+const elviaResponseText = document.querySelector("#elvia-response-text");
 const maxPhotoSize = 4 * 1024 * 1024;
 let recorder;
 let chunks = [];
@@ -319,6 +321,19 @@ document.querySelector("#save").addEventListener("click", async (event) => {
     n8nForm.append("kind", "audio");
     const n8nResponse = await fetch(elviaWebhookUrl, { method: "POST", body: n8nForm });
     if (!n8nResponse.ok) throw new Error("No se pudo procesar la nota con Elvia");
+
+    let elviaReply = "";
+    try {
+      const result = await n8nResponse.json();
+      elviaReply = result.reply || result.output || result.text || "";
+    } catch {
+      elviaReply = "";
+    }
+
+    if (elviaReply) {
+      elviaResponseText.textContent = elviaReply;
+      elviaResponse.classList.remove("hidden");
+    }
 
     document.querySelector("#discard").click();
     showToast("Nota guardada y enviada a Elvia");
