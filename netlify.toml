@@ -6,6 +6,11 @@
   node_bundler = "esbuild"
 
 [[redirects]]
+  from = "/api/push/*"
+  to = "/.netlify/functions/push-notifications/:splat"
+  status = 200
+
+[[redirects]]
   from = "/api/voice-notes"
   to = "/.netlify/functions/list-voice-notes"
   status = 200

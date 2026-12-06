@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0d10" />
-    <title>Voice Notes</title>
+    <meta name="description" content="Un archivo privado para guardar notas de voz, mensajes, fotos y retos diarios." />
+    <title>Notas privadas</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -12,19 +13,60 @@
   </head>
   <body>
     <main class="shell">
-      <header class="topbar"><div class="brand"><span class="brand-mark">◉</span><span>VOICE / NOTES</span></div><span class="status"><i></i> PRIVATE ARCHIVE</span></header>
-      <section class="recorder" aria-label="Voice recorder">
-        <p class="eyebrow">CAPTURE A THOUGHT</p>
-        <button id="recordButton" class="record-button" aria-label="Start recording"><span class="mic">●</span></button>
-        <div id="timer" class="timer">00:00</div>
-        <p id="recordHint" class="hint">Tap to begin recording</p>
+      <header class="topbar">
+        <a class="brand" href="#voice" aria-label="Notas privadas, inicio"><span class="brand-mark">◉</span><span>NOTAS / HOY</span></a>
+        <div class="topbar-actions">
+          <button id="notification-button" class="notification-button" type="button" aria-label="Activar notificaciones">Activar avisos</button>
+          <span class="status"><i></i> ARCHIVO PRIVADO</span>
+        </div>
+      </header>
+      <nav class="view-tabs" aria-label="Secciones">
+        <button class="view-tab is-active" type="button" data-view="voice" aria-pressed="true">Voz</button>
+        <button class="view-tab" type="button" data-view="messages" aria-pressed="false">Mensajes</button>
+        <button class="view-tab" type="button" data-view="challenge" aria-pressed="false">Reto diario</button>
+      </nav>
+      <section id="voice-view" class="view-panel" data-panel="voice">
+        <div class="view-heading"><p class="eyebrow">TU ARCHIVO PERSONAL</p><h1>Guarda lo que<br /><em>quieres recordar.</em></h1></div>
+        <section class="recorder" aria-label="Grabadora de voz">
+          <button id="recordButton" class="record-button" aria-label="Empezar a grabar"><span class="mic" aria-hidden="true">●</span></button>
+          <div id="timer" class="timer">00:00</div>
+          <p id="recordHint" class="hint" aria-live="polite">Toca para empezar a grabar</p>
+        </section>
+        <section id="draft" class="draft hidden" aria-live="polite">
+          <audio id="preview" controls aria-label="Vista previa de la nota de voz"></audio>
+          <input id="title" type="text" maxlength="120" placeholder="Ponle un título (opcional)" aria-label="Título de la nota" />
+          <div class="draft-actions"><button id="discard" class="text-button" type="button">Descartar</button><button id="save" class="save-button" type="button">Guardar nota <span aria-hidden="true">↗</span></button></div>
+        </section>
+        <section class="archive-section"><div class="section-heading"><div><p class="eyebrow">AUDIO</p><h2>Notas de voz</h2></div><button id="refresh" class="refresh" type="button" aria-label="Actualizar notas">↻</button></div><div id="notes" class="notes"><p class="empty">Cargando tu archivo…</p></div></section>
       </section>
-      <section id="draft" class="draft hidden" aria-live="polite">
-        <audio id="preview" controls></audio>
-        <input id="title" type="text" maxlength="120" placeholder="Give this note a title (optional)" />
-        <div class="draft-actions"><button id="discard" class="text-button">Discard</button><button id="save" class="save-button">Save note <span>↗</span></button></div>
+      <section id="messages-view" class="view-panel" data-panel="messages" hidden>
+        <div class="view-heading compact-heading"><p class="eyebrow">TEXTO Y FOTOS</p><h1>Deja una <em>nota.</em></h1><p class="view-copy">Tus mensajes y fotos se guardan en el archivo privado.</p></div>
+        <section id="messages" class="conversation" aria-label="Mensajes guardados" aria-live="polite"><p class="empty">Cargando mensajes…</p></section>
+        <form id="message-form" class="message-composer">
+          <label class="sr-only" for="message-text">Escribe un mensaje</label>
+          <textarea id="message-text" maxlength="5000" placeholder="Escribe un mensaje…" rows="3"></textarea>
+          <div id="photo-preview" class="photo-preview hidden"><img id="photo-preview-image" alt="Vista previa de la foto" /><button id="remove-photo" class="remove-photo" type="button" aria-label="Quitar foto">×</button></div>
+          <div class="composer-actions">
+            <label class="attach-button" for="photo-input"><span aria-hidden="true">＋</span> Adjuntar foto</label>
+            <input id="photo-input" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" />
+            <span id="composer-hint" class="composer-hint">JPG, PNG o WebP · máx. 4 MB</span>
+            <button id="send-message" class="send-button" type="submit" aria-label="Guardar mensaje">Guardar <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
       </section>
-      <section class="notes-section"><div class="section-heading"><h1>Recent notes</h1><button id="refresh" class="refresh" aria-label="Refresh notes">↻</button></div><div id="notes" class="notes"><p class="empty">Your voice archive is quiet.</p></div></section>
+      <section id="challenge-view" class="view-panel" data-panel="challenge" hidden>
+        <div class="view-heading compact-heading"><p class="eyebrow">UN MOMENTO PARA TI</p><h1>Reto de <em>hoy.</em></h1><p id="challenge-date" class="view-copy"></p></div>
+        <article class="challenge-card">
+          <div class="challenge-topline"><span id="challenge-category" class="challenge-category"></span><span class="challenge-duration">2 MIN</span></div>
+          <h2 id="challenge-title"></h2>
+          <p id="challenge-prompt" class="challenge-prompt"></p>
+          <label class="challenge-label" for="challenge-response">Tu respuesta</label>
+          <textarea id="challenge-response" maxlength="1000" rows="3" placeholder="Escribe aquí o resuélvelo en voz alta…"></textarea>
+          <div class="challenge-actions"><p id="challenge-status" class="challenge-status" aria-live="polite"></p><button id="complete-challenge" class="save-button" type="button">Marcar como hecho <span aria-hidden="true">✓</span></button></div>
+        </article>
+        <p class="challenge-note">Un ejercicio breve de atención y memoria. No es una evaluación.</p>
+      </section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>
     <script type="module" src="./app.js"></script>
   </body>

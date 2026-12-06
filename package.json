@@ -5,10 +5,14 @@
   "scripts": {
     "dev": "netlify dev",
     "build": "netlify build",
-    "deploy": "netlify deploy --prod --site 2c948481-31ac-44ae-b8bc-e164e43a6779"
+    "deploy": "netlify deploy --prod --site 267cb1a6-7e9c-47b6-9c69-a6b91ff7d9a6"
   },
   "devDependencies": {
     "@netlify/functions": "latest",
     "netlify-cli": "latest"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "web-push": "^4.0.0"
   }
 }
