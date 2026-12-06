@@ -15,8 +15,8 @@ function required(env, name) {
 
 export async function getDriveAccessToken(env) {
   const body = new URLSearchParams({
-    client_id: required(env, "GOOGLE_CLIENT_ID"),
-    client_secret: required(env, "GOOGLE_CLIENT_SECRET"),
+    client_id: env.GOOGLE_CLIENT_ID || required(env, "GOOGLE_DRIVE_CLIENT_ID"),
+    client_secret: env.GOOGLE_CLIENT_SECRET || required(env, "GOOGLE_DRIVE_CLIENT_SECRET"),
     refresh_token: required(env, "GOOGLE_REFRESH_TOKEN"),
     grant_type: "refresh_token",
     scope: driveScope
@@ -40,5 +40,15 @@ export function getDriveFolderId(env) {
 
 export function errorResponse(error) {
   console.error(error);
-  return json({ error: "Unable to process voice note" }, 500);
+  const message = error instanceof Error ? error.message : "";
+  const oauthStatus = message.match(/^Google OAuth failed: (\d{3})$/)?.[1];
+  const driveStatus = message.match(/^Drive (?:list|upload) failed: (\d{3})$/)?.[1];
+  const code = message.startsWith("Missing Cloudflare environment variable:")
+    ? "configuration_missing"
+    : oauthStatus
+      ? `google_oauth_${oauthStatus}`
+      : driveStatus
+        ? `google_drive_${driveStatus}`
+        : "storage_failure";
+  return json({ error: "Unable to process voice note", code }, 500);
 }
