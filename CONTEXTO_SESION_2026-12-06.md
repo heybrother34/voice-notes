@@ -50,7 +50,7 @@ Los secrets existen en el Worker con estos nombres (solo nombres; no incluir val
 
 La funcion compartida acepta tanto `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` como los nombres observados `GOOGLE_DRIVE_CLIENT_ID` / `GOOGLE_DRIVE_CLIENT_SECRET`. La carpeta se lee desde `GOOGLE_DRIVE_FOLDER_ID`.
 
-**Bloqueo actual:** `GET https://voice-notes.ulloaa292.workers.dev/api/voice-notes` responde `HTTP 500` con codigo diagnostico `google_oauth_401`. El Worker encuentra las variables, pero Google rechaza el intercambio del refresh token. Hay que generar un refresh token nuevo usando exactamente el Client ID y Client Secret actuales, scope `https://www.googleapis.com/auth/drive`, guardarlo como `GOOGLE_REFRESH_TOKEN` en los secrets del Worker y desplegar una nueva version. No compartir credenciales por chat.
+**Estado actualizado:** el `2026-12-06` el endpoint `GET https://voice-notes.ulloaa292.workers.dev/api/voice-notes` respondio `HTTP 200` y lista 0 notas. La conexion OAuth a Drive esta operativa. El error anterior `google_oauth_401` quedo resuelto.
 
 La API devuelve un error generico junto con un codigo no sensible: `configuration_missing`, `google_oauth_<status>`, `google_drive_<status>` o `storage_failure`.
 
@@ -83,6 +83,7 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Los valores de Client Secret y Refresh Token deben permanecer como Secrets.
 - Client ID y Folder ID pueden ser variables normales, aunque pueden seguir como Secrets.
 - No imprimir valores con `netlify env:list --json`; listar solo claves o usar `wrangler secret list`.
+- Para el JS convertido del workflow, guardar la clave como secret `OPENAI_API_KEY`. Si ese codigo llama directamente a Google Sheets y Docs, su refresh token debe autorizar Drive, Sheets y Docs; revisar las variables exactas desde el codigo antes de configurarlas. El archivo convertido aun no esta en este repo.
 
 ## Ultima comprobacion
 
@@ -117,3 +118,13 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Despliegue directo de Wrangler completado al Worker `voice-notes`; version `49d81ff7-49f0-4616-a088-c16e5dded5ef`.
 - Verificacion publica de `/app.js`: `HTTP 200` y contiene `stopTimer`.
 - Pendiente: probar manualmente grabar/detener en el navegador; aun no se ha probado una escritura de nota a Drive.
+
+### 2026-12-06 - Plan para credenciales del workflow convertido
+
+- El OpenAI API key se montara como secret Cloudflare `OPENAI_API_KEY`; nunca en el frontend ni dentro del repo.
+- La integracion Google Sheets/Docs necesita una cuenta de servicio mediante `GOOGLE_SERVICE_ACCOUNT_JSON`, no el refresh token OAuth usado por el almacenamiento de voz.
+- Variables de configuracion: `TARGET_CHAT_ID`, `SPREADSHEET_ID`, `SHEET_NAME`, `FAMILY_BOOK_DOC_ID`, `FAMILY_BOOK_PDF_NAME`, `FAMILY_TREE_DOC_ID`, `FAMILY_TREE_STATE_MARKER`, `OPENAI_MODEL`, `TELEGRAM_BOT_TOKEN` y `TIMEZONE`.
+- El JSON de la cuenta de servicio debe contener `client_email` y `private_key`. El correo debe tener acceso a Drive, a la hoja `Interacciones` y a los Google Docs de recuerdos y arbol familiar.
+- El codigo usa los scopes `spreadsheets`, `documents` y `drive` dentro del JWT de la cuenta de servicio.
+- `TELEGRAM_BOT_TOKEN` y `TARGET_CHAT_ID` son necesarios solo si se conservan respuestas o cron por Telegram. Para el sitio web debe añadirse una ruta que reciba el audio, transcriba, procese, guarde y devuelva JSON/texto al navegador.
+- El codigo JavaScript convertido fue recibido como texto en esta sesion, pero todavia no se ha incorporado al repositorio `voice-notes/`. Requiere integrarlo como modulo Cloudflare antes de montarlo en produccion.
