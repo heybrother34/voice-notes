@@ -162,3 +162,11 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Validacion: sintaxis JS y Wrangler dry-run pasaron; Worker desplegado en version `e4fbdd80-f529-4433-9926-361fe95e304a`.
 - Prueba no destructiva: POST vacio devuelve `400 Audio file is required`.
 - Pendiente: reintentar desde la nota ya grabada y capturar el codigo visible (`openai_transcription_*`, `openai_chat_*`, `google_auth_*`, `google_sheets_*`, etc.) para localizar la causa real.
+
+### 2026-12-06 - Prueba real con Nueva grabacion 87.m4a
+
+- El POST de almacenamiento en Drive respondio `201`.
+- El pipeline transcribio el audio, genero respuesta y escribio la interaccion en Google Sheets; despues fallo al agregar el capitulo al Google Doc del libro familiar con `google_docs_403`.
+- No se guardo transcripcion ni respuesta en este log por privacidad.
+- La nota y fila de Sheets ya existen; no volver a enviar este mismo audio para evitar duplicar la fila.
+- Accion necesaria: compartir el Google Doc del libro familiar con el `client_email` de la cuenta de servicio como Editor y confirmar que Google Docs API este habilitada. Luego probar con una grabacion nueva.
