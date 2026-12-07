@@ -201,3 +201,11 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Se valida sintaxis/dry-run y el acceso Google sigue `HTTP 200` para Sheets y Docs.
 - Deploy Worker: `fcbcab7f-9924-4f4a-bbc8-89f694f4bb01`; formulario y certificado verificados en HTML publicado.
 - El progreso se reanuda en el mismo navegador mediante un participantId local; no hay login, por lo que cambiar de dispositivo no recupera automaticamente la identidad.
+
+### 2026-12-07 - Push migrado al Cloudflare Worker
+
+- El backend anterior de push solo estaba implementado para Netlify; el Worker no exponia `/api/push/*`, por eso el boton parecia no disponible.
+- Se creo KV `VOICE_NOTES_PUSH_SUBSCRIPTIONS` dedicado y se agregaron endpoints para clave publica VAPID, guardar/quitar suscripciones y enviar push protegido por `PUSH_SEND_SECRET`.
+- Se instalo `@block65/webcrypto-web-push`, se generaron claves VAPID coincidentes y se guardaron como secrets del Worker sin imprimir los valores.
+- El frontend ahora comprueba contexto seguro, Notification, Service Worker y PushManager, y convierte la clave VAPID al formato esperado por el navegador.
+- Validacion previa y despliegue completados; falta probar la suscripcion real desde un navegador compatible y configurar un cron para saludos/recordatorios.

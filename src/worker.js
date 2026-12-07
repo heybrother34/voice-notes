@@ -3,6 +3,7 @@ import { onRequestGet as getVoiceNote } from "../functions/api/voice-notes/[id].
 import { onRequestPost as processElviaAudio } from "../functions/api/elvia/process-audio.js";
 import { onRequestGet as checkElviaGoogleAccess } from "../functions/api/elvia/google-check.js";
 import { onRequestGet as getCircuitParticipant, onRequestPost as saveCircuitParticipant } from "../functions/api/elvia/circuit.js";
+import { onRequestGet as getPush, onRequestPost as managePush } from "../functions/api/push/index.js";
 
 export default {
   async fetch(request, env) {
@@ -28,6 +29,14 @@ export default {
     if (url.pathname === "/api/elvia/process-audio") {
       if (request.method === "POST") return processElviaAudio({ request, env });
       return new Response("Method not allowed", { status: 405, headers: { allow: "POST" } });
+    }
+
+    const pushMatch = url.pathname.match(/^\/api\/push\/(vapid-public-key|subscribe|unsubscribe|send)$/);
+    if (pushMatch) {
+      const params = { path: pushMatch[1] };
+      if (request.method === "GET") return getPush({ request, env, params });
+      if (request.method === "POST") return managePush({ request, env, params });
+      return new Response("Method not allowed", { status: 405, headers: { allow: "GET, POST" } });
     }
 
     const noteMatch = url.pathname.match(/^\/api\/voice-notes\/([^/]+)$/);

@@ -28,8 +28,8 @@ let photoPreviewUrl;
 let toastTimer;
 
 async function enablePushNotifications() {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-    showToast("Este navegador no admite avisos push");
+  if (!window.isSecureContext || !("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    showToast("Abre la app en un navegador compatible para activar avisos");
     return;
   }
 
@@ -47,7 +47,7 @@ async function enablePushNotifications() {
 
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: publicKey
+    applicationServerKey: urlBase64ToUint8Array(publicKey)
   });
 
   const response = await fetch("/api/push/subscribe", {
@@ -62,14 +62,21 @@ async function enablePushNotifications() {
   showToast("Avisos diarios activados");
 }
 
+function urlBase64ToUint8Array(value) {
+  const padding = "=".repeat((4 - (value.length % 4)) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+}
+
 function updateNotificationButton() {
   const button = document.querySelector("#notification-button");
   if (!button) return;
-  if (!("Notification" in window)) {
+  if (!window.isSecureContext || !("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
     button.textContent = "Avisos no disponibles";
     button.disabled = true;
   } else if (Notification.permission === "granted") {
-    button.textContent = "Avisos activos";
+    button.textContent = localStorage.getItem("elvia-push-enabled") === "true" ? "Avisos activos" : "Activar avisos";
   } else if (Notification.permission === "denied") {
     button.textContent = "Avisos bloqueados";
   } else {
