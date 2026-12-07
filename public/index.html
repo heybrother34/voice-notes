@@ -77,6 +77,15 @@
           <h1>Un circuito de <em>20 retos.</em></h1>
           <p class="view-copy">Avanza a tu ritmo. Puedes escribir la respuesta o decirla en voz alta.</p>
         </div>
+        <form id="circuit-participant-form" class="circuit-registration">
+          <label for="circuit-participant-name">Nombre para el certificado</label>
+          <div class="circuit-name-row">
+            <input id="circuit-participant-name" name="participantName" type="text" maxlength="80" autocomplete="name" required placeholder="Escribe tu nombre" />
+            <button class="save-button" type="submit">Guardar nombre</button>
+          </div>
+          <p id="circuit-registration-status" class="circuit-registration-status" aria-live="polite"></p>
+        </form>
+        <div id="circuit-session" hidden>
         <div class="circuit-progress">
           <p id="circuit-position" class="circuit-position">Actividad 1 de 20</p>
           <p id="circuit-completed-count" class="circuit-completed-count">0 completadas</p>
@@ -96,6 +105,17 @@
             <button id="circuit-previous" class="text-button" type="button">← Anterior</button>
             <button id="circuit-next" class="save-button" type="button">Siguiente →</button>
           </div>
+        </article>
+        <button id="circuit-certificate-button" class="certificate-button" type="button" hidden>Descargar certificado PDF</button>
+        </div>
+        <article id="participant-certificate" class="participant-certificate" hidden>
+          <p class="certificate-overline">RECONOCIMIENTO</p>
+          <h2>Certificado de participación</h2>
+          <p class="certificate-copy">Se reconoce a</p>
+          <p id="certificate-participant-name" class="certificate-participant-name"></p>
+          <p class="certificate-copy">por completar el circuito de 20 actividades de estimulación cognitiva.</p>
+          <p id="certificate-completion-date" class="certificate-date"></p>
+          <div class="certificate-signature">Elvia · Circuito de estimulación cognitiva</div>
         </article>
         <p class="challenge-note">Son juegos breves de memoria, atención, lenguaje y razonamiento. No son una evaluación.</p>
       </section>

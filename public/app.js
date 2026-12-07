@@ -453,7 +453,15 @@ function initChallenge() {
 }
 
 function initCircuit() {
-  const storageKey = "elvia-cognitive-circuit-v1";
+  const participantKey = "elvia-circuit-participant-id";
+  const registrationForm = document.querySelector("#circuit-participant-form");
+  const participantNameInput = document.querySelector("#circuit-participant-name");
+  const registrationStatus = document.querySelector("#circuit-registration-status");
+  const sessionPanel = document.querySelector("#circuit-session");
+  const certificateButton = document.querySelector("#circuit-certificate-button");
+  const certificate = document.querySelector("#participant-certificate");
+  const certificateName = document.querySelector("#certificate-participant-name");
+  const certificateDate = document.querySelector("#certificate-completion-date");
   const position = document.querySelector("#circuit-position");
   const completedCount = document.querySelector("#circuit-completed-count");
   const progressBar = document.querySelector("#circuit-progress-bar");
@@ -465,26 +473,26 @@ function initCircuit() {
   const completeButton = document.querySelector("#circuit-complete");
   const previousButton = document.querySelector("#circuit-previous");
   const nextButton = document.querySelector("#circuit-next");
-  let state = { index: 0, completed: [], responses: [] };
+  let participantId = localStorage.getItem(participantKey) || "";
+  let participantName = "";
+  let state = { index: 0, completed: [], responses: [], completedAt: "" };
+  let saveTimer;
 
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
-    if (Number.isInteger(saved.index)) state.index = Math.min(Math.max(saved.index, 0), challenges.length - 1);
-    if (Array.isArray(saved.completed)) state.completed = saved.completed;
-    if (Array.isArray(saved.responses)) state.responses = saved.responses;
-  } catch {
-    state = { index: 0, completed: [], responses: [] };
-  }
-
-  function persist() {
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Circuit progress remains available for this session. */ }
+  function updateCertificate(completed) {
+    const isFinished = completed === challenges.length;
+    certificateButton.hidden = !isFinished;
+    certificate.hidden = !isFinished;
+    if (isFinished) {
+      certificateName.textContent = participantName;
+      certificateDate.textContent = `Completado el ${new Date(state.completedAt || Date.now()).toLocaleDateString("es-PA", { year: "numeric", month: "long", day: "numeric", timeZone: "America/Panama" })}`;
+    }
   }
 
   function render() {
     const challenge = challenges[state.index];
     position.textContent = `Actividad ${state.index + 1} de ${challenges.length}`;
     const completed = state.completed.filter(Boolean).length;
-    completedCount.textContent = `${completed} completadas`;
+    completedCount.textContent = `${completed} de ${challenges.length} completadas`;
     progressBar.value = completed;
     category.textContent = challenge.category;
     title.textContent = challenge.title;
@@ -496,17 +504,89 @@ function initCircuit() {
     completeButton.disabled = isComplete;
     previousButton.disabled = state.index === 0;
     nextButton.disabled = state.index === challenges.length - 1;
-    persist();
+    updateCertificate(completed);
   }
+
+  async function saveState() {
+    const result = await fetch("/api/elvia/circuit", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        participantId,
+        participantName,
+        responses: state.responses,
+        completed: state.completed,
+        completedAt: state.completedAt
+      })
+    });
+    if (!result.ok) throw new Error("No se pudo sincronizar el progreso");
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    registrationStatus.textContent = "Guardando progreso…";
+    saveTimer = setTimeout(async () => {
+      try {
+        await saveState();
+        registrationStatus.textContent = "Nombre y progreso guardados";
+      } catch {
+        registrationStatus.textContent = "No se pudo guardar en Google Sheets. Revisa la conexión e inténtalo de nuevo.";
+      }
+    }, 350);
+  }
+
+  async function loadParticipant() {
+    if (!participantId) return;
+    const result = await fetch(`/api/elvia/circuit?participantId=${encodeURIComponent(participantId)}`);
+    if (result.status === 404) return;
+    if (!result.ok) throw new Error("No se pudo cargar el progreso");
+    const saved = await result.json();
+    participantName = saved.participantName || "";
+    participantNameInput.value = participantName;
+    state.responses = Array.isArray(saved.responses) ? saved.responses : [];
+    state.completed = Array.isArray(saved.completed) ? saved.completed : [];
+    state.completedAt = saved.completedAt || "";
+    const nextIncomplete = state.completed.findIndex((value) => !value);
+    state.index = nextIncomplete < 0 ? challenges.length - 1 : nextIncomplete;
+    registrationForm.classList.add("hidden");
+    sessionPanel.hidden = false;
+    registrationStatus.textContent = "Progreso recuperado";
+    render();
+  }
+
+  registrationForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    participantName = participantNameInput.value.trim();
+    if (participantName.length < 2) {
+      participantNameInput.focus();
+      return;
+    }
+    participantId ||= crypto.randomUUID();
+    localStorage.setItem(participantKey, participantId);
+    registrationForm.classList.add("hidden");
+    sessionPanel.hidden = false;
+    registrationStatus.textContent = "Guardando participante…";
+    render();
+    try {
+      await saveState();
+      registrationStatus.textContent = "Nombre y progreso guardados";
+    } catch {
+      registrationStatus.textContent = "No se pudo guardar en Google Sheets. Revisa la conexión e inténtalo de nuevo.";
+    }
+  });
 
   response.addEventListener("input", () => {
     state.responses[state.index] = response.value;
-    persist();
+    scheduleSave();
   });
 
   completeButton.addEventListener("click", () => {
     state.completed[state.index] = true;
+    if (state.completed.filter(Boolean).length === challenges.length) {
+      state.completedAt = new Date().toISOString();
+    }
     render();
+    scheduleSave();
     showToast("¡Reto completado!");
   });
 
@@ -522,7 +602,11 @@ function initCircuit() {
     render();
   });
 
-  render();
+  certificateButton.addEventListener("click", () => window.print());
+
+  loadParticipant().catch(() => {
+    registrationStatus.textContent = "No se pudo recuperar el progreso. Intenta guardar tu nombre de nuevo.";
+  });
 }
 
 const initialView = location.hash.slice(1);

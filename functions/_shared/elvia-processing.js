@@ -73,6 +73,7 @@ function config(env) {
     targetChatId: String(env.TARGET_CHAT_ID || defaults.targetChatId),
     spreadsheetId: env.SPREADSHEET_ID || defaults.spreadsheetId,
     sheetName: env.SHEET_NAME || defaults.sheetName,
+    circuitSheetName: env.CIRCUIT_SHEET_NAME || "Circuito",
     familyBookDocId: env.FAMILY_BOOK_DOC_ID || defaults.familyBookDocId,
     familyTreeDocId: env.FAMILY_TREE_DOC_ID || defaults.familyTreeDocId,
     familyTreeStateMarker: env.FAMILY_TREE_STATE_MARKER || defaults.familyTreeStateMarker,
@@ -225,6 +226,129 @@ async function appendTextToDoc(token, documentId, text) {
     body: JSON.stringify({ requests: [{ insertText: { endOfSegmentLocation: {}, text } }] })
   });
   if (!response.ok) throw new Error(`Google Docs append failed: ${response.status}`);
+}
+
+const circuitHeaders = ["participantId", "participantName", "responsesJson", "completedJson", "completedCount", "completedAt", "updatedAt"];
+
+async function ensureCircuitSheet(token, cfg) {
+  const metadataUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}`);
+  metadataUrl.searchParams.set("fields", "sheets.properties(sheetId,title)");
+  const metadataResponse = await fetch(metadataUrl, { headers: { Authorization: `Bearer ${token}` } });
+  if (!metadataResponse.ok) throw new Error(`Google Sheets read failed: ${metadataResponse.status}`);
+  const metadata = await metadataResponse.json();
+  const exists = (metadata.sheets || []).some((sheet) => sheet.properties?.title === cfg.circuitSheetName);
+
+  if (!exists) {
+    const createResponse = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}:batchUpdate`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ requests: [{ addSheet: { properties: { title: cfg.circuitSheetName } } }] })
+    });
+    if (!createResponse.ok) throw new Error(`Google Sheets create circuit tab failed: ${createResponse.status}`);
+  }
+
+  const headerRange = encodeRange(`${cfg.circuitSheetName}!A1:G1`);
+  const headerResponse = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${headerRange}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!headerResponse.ok) throw new Error(`Google Sheets circuit header read failed: ${headerResponse.status}`);
+  const headerData = await headerResponse.json();
+  if (!headerData.values?.[0]?.length) {
+    const updateResponse = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${headerRange}?valueInputOption=RAW`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ values: [circuitHeaders] })
+    });
+    if (!updateResponse.ok) throw new Error(`Google Sheets circuit header write failed: ${updateResponse.status}`);
+  }
+}
+
+async function readCircuitRows(token, cfg) {
+  await ensureCircuitSheet(token, cfg);
+  const range = encodeRange(`${cfg.circuitSheetName}!A2:G`);
+  const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!response.ok) throw new Error(`Google Sheets circuit read failed: ${response.status}`);
+  const data = await response.json();
+  return (data.values || []).map((row) => ({
+    participantId: String(row[0] || ""),
+    participantName: String(row[1] || ""),
+    responses: safeJsonArray(row[2]),
+    completed: safeJsonArray(row[3]),
+    completedCount: Number(row[4] || 0),
+    completedAt: String(row[5] || ""),
+    updatedAt: String(row[6] || "")
+  }));
+}
+
+function safeJsonArray(value) {
+  try {
+    const parsed = JSON.parse(String(value || "[]"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function getCircuitParticipant(env, participantId) {
+  if (!/^[\w-]{16,80}$/.test(participantId || "")) {
+    return Response.json({ error: "Invalid participant ID" }, { status: 400 });
+  }
+  const cfg = config(env);
+  const token = await getGoogleAccessToken(cfg.serviceAccountJson);
+  const rows = await readCircuitRows(token, cfg);
+  const participant = rows.find((row) => row.participantId === participantId);
+  return participant
+    ? Response.json(participant)
+    : Response.json({ error: "Participant not found" }, { status: 404 });
+}
+
+export async function saveCircuitParticipant(env, body) {
+  const participantId = String(body.participantId || "");
+  const participantName = String(body.participantName || "").trim().slice(0, 80);
+  if (!/^[\w-]{16,80}$/.test(participantId) || participantName.length < 2) {
+    return Response.json({ error: "Participant ID and name are required" }, { status: 400 });
+  }
+
+  const responses = Array.isArray(body.responses)
+    ? body.responses.slice(0, 20).map((value) => String(value || "").slice(0, 1000))
+    : [];
+  const completed = Array.isArray(body.completed)
+    ? body.completed.slice(0, 20).map(Boolean)
+    : [];
+  const completedCount = completed.filter(Boolean).length;
+  const completedAt = completedCount === 20
+    ? String(body.completedAt || new Date().toISOString())
+    : "";
+
+  const cfg = config(env);
+  const token = await getGoogleAccessToken(cfg.serviceAccountJson);
+  const rows = await readCircuitRows(token, cfg);
+  const index = rows.findIndex((row) => row.participantId === participantId);
+  const rowNumber = index < 0 ? null : index + 2;
+  const values = [
+    participantId,
+    participantName,
+    JSON.stringify(responses),
+    JSON.stringify(completed),
+    String(completedCount),
+    completedAt,
+    new Date().toISOString()
+  ];
+  const range = rowNumber
+    ? encodeRange(`${cfg.circuitSheetName}!A${rowNumber}:G${rowNumber}`)
+    : encodeRange(`${cfg.circuitSheetName}!A:G`);
+  const url = rowNumber
+    ? `https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}?valueInputOption=RAW`
+    : `https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
+  const response = await fetch(url, {
+    method: rowNumber ? "PUT" : "POST",
+    headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ values: [values] })
+  });
+  if (!response.ok) throw new Error(`Google Sheets circuit save failed: ${response.status}`);
+  return Response.json({ ok: true, completedCount, completedAt });
 }
 
 export async function checkElviaGoogleAccess(env) {

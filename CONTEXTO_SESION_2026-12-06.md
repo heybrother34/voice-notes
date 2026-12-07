@@ -192,3 +192,12 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Validacion: `node --check public/app.js` y `wrangler deploy --dry-run` pasaron.
 - Deploy Worker: `58e0b0a2-45bb-4d14-929b-f7fa61c7a9b9`.
 - Verificacion publica: HTTP 200; la pagina incluye el panel Circuito y el JS contiene 20 actividades.
+
+### 2026-12-07 - Registro central y certificado de circuito
+
+- Se agrego registro de nombre antes de iniciar el circuito.
+- El backend crea la pestana `Circuito` en Google Sheets si no existe y almacena participante, respuestas, retos completados, total y fecha de finalizacion.
+- El certificado se desbloquea al completar los 20 retos; usa la impresion del navegador para guardar como PDF, sin librerias adicionales.
+- Se valida sintaxis/dry-run y el acceso Google sigue `HTTP 200` para Sheets y Docs.
+- Deploy Worker: `fcbcab7f-9924-4f4a-bbc8-89f694f4bb01`; formulario y certificado verificados en HTML publicado.
+- El progreso se reanuda en el mismo navegador mediante un participantId local; no hay login, por lo que cambiar de dispositivo no recupera automaticamente la identidad.
