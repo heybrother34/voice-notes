@@ -22,6 +22,7 @@ let startedAt;
 let timerId;
 let draftBlob;
 let draftUrl;
+let draftSaved = false;
 let selectedPhoto;
 let photoPreviewUrl;
 let toastTimer;
@@ -164,6 +165,7 @@ async function toggleRecording() {
     recordButton.setAttribute("aria-label", "Empezar a grabar");
     recordHint.textContent = "Revisa la grabación y guárdala";
     draftBlob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+    draftSaved = false;
     if (draftUrl) URL.revokeObjectURL(draftUrl);
     draftUrl = URL.createObjectURL(draftBlob);
     preview.src = draftUrl;
@@ -296,6 +298,7 @@ document.querySelector("#discard").addEventListener("click", () => {
   if (draftUrl) URL.revokeObjectURL(draftUrl);
   draftUrl = undefined;
   draftBlob = undefined;
+  draftSaved = false;
   title.value = "";
   timer.textContent = "00:00";
   recordHint.textContent = "Toca para empezar a grabar";
@@ -310,15 +313,22 @@ document.querySelector("#save").addEventListener("click", async (event) => {
   form.append("audio", draftBlob, "voice-note.webm");
   form.append("title", title.value);
   try {
-    const response = await fetch("/api/voice-notes", { method: "POST", body: form });
-    if (!response.ok) throw new Error("No se pudo guardar la nota");
+    if (!draftSaved) {
+      const response = await fetch("/api/voice-notes", { method: "POST", body: form });
+      if (!response.ok) throw new Error("No se pudo guardar la nota");
+      draftSaved = true;
+    }
 
     const processForm = new FormData();
     processForm.append("audio", draftBlob, "voice-note.webm");
     processForm.append("title", title.value.trim());
     const processResponse = await fetch("/api/elvia/process-audio", { method: "POST", body: processForm });
     const result = await processResponse.json().catch(() => ({}));
-    if (!processResponse.ok) throw new Error(result.code || "No se pudo procesar la nota con Elvia");
+    if (!processResponse.ok) {
+      const error = new Error(result.code || "processing_error");
+      error.code = result.code || "processing_error";
+      throw error;
+    }
 
     const elviaReply = result.reply || "";
 
@@ -330,8 +340,23 @@ document.querySelector("#save").addEventListener("click", async (event) => {
     document.querySelector("#discard").click();
     showToast("Nota guardada y enviada a Elvia");
     await loadArchive();
-  } catch {
-    recordHint.textContent = "La nota pudo guardarse, pero no se pudo procesar. Inténtalo de nuevo.";
+  } catch (error) {
+    const messages = {
+      configuration_missing: "Falta configurar un secret del Worker.",
+      google_service_account_invalid: "El JSON de la cuenta de servicio no es válido.",
+      openai_transcription_401: "OpenAI rechazó la API key para transcripción.",
+      openai_transcription_429: "OpenAI no tiene cuota disponible para transcribir.",
+      openai_chat_401: "OpenAI rechazó la API key para generar la respuesta.",
+      openai_chat_429: "OpenAI no tiene cuota disponible para responder.",
+      google_auth_401: "Google rechazó la cuenta de servicio.",
+      google_auth_403: "La cuenta de servicio no está autorizada en Google.",
+      google_sheets_403: "Comparte la hoja con el correo de la cuenta de servicio.",
+      google_docs_403: "Comparte el documento con el correo de la cuenta de servicio."
+    };
+    const detail = messages[error?.code] || "No se pudo procesar la nota. Puedes reintentar sin duplicarla.";
+    recordHint.textContent = draftSaved
+      ? `La nota ya está guardada. ${detail} Puedes reintentar.`
+      : `No se pudo guardar la nota. ${detail}`;
   } finally {
     button.disabled = false;
   }

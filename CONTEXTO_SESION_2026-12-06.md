@@ -154,3 +154,11 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Build/sintaxis y `wrangler deploy --dry-run` pasaron. Worker desplegado en version `297d0763-5143-40c2-91cd-326f433ffa39`.
 - Prueba no destructiva: POST vacio al endpoint devuelve `400 Audio file is required`, confirmando que el endpoint esta montado. No se envio audio real, no se consumio OpenAI ni se escribio en Sheets/Docs.
 - Pendiente: grabar una nota real y verificar el recorrido completo. La actualizacion del documento de arbol familiar, sincronizacion del PDF y cron/Telegram del workflow original aun no se migraron a la ruta web.
+
+### 2026-12-06 - Diagnostico seguro del procesamiento
+
+- El usuario reporto que la nota se guarda, pero Elvia no la procesa. Se corrigio el endpoint para clasificar errores por etapa sin exponer mensajes ni secretos.
+- La interfaz ahora muestra una causa legible y, si el audio ya se guardo en Drive, permite reintentar el procesamiento sin volver a subirlo ni duplicarlo.
+- Validacion: sintaxis JS y Wrangler dry-run pasaron; Worker desplegado en version `e4fbdd80-f529-4433-9926-361fe95e304a`.
+- Prueba no destructiva: POST vacio devuelve `400 Audio file is required`.
+- Pendiente: reintentar desde la nota ya grabada y capturar el codigo visible (`openai_transcription_*`, `openai_chat_*`, `google_auth_*`, `google_sheets_*`, etc.) para localizar la causa real.
