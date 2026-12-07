@@ -111,6 +111,14 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - No se creo ninguna nota de prueba ni se verifico aun el POST de audio o el procesamiento de n8n.
 - Proximo hito: grabar una nota breve desde la app, confirmar que se guarda en Drive y que llega al workflow de n8n.
 
+### 2026-12-06 - Build solicitado para flujo JavaScript
+
+- Wrangler `deploy --dry-run` paso: el Worker actual compila.
+- Secret names comprobados: estan `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_FOLDER_ID` y `GOOGLE_REFRESH_TOKEN`.
+- OpenAI aparece como `OPENAI-API-KEY`, pero el codigo compartido espera `OPENAI_API_KEY`; corregir el nombre antes de integrar.
+- El codigo JavaScript del workflow sigue sin estar integrado en `src/worker.js` ni en las funciones web. No se hizo deploy nuevo porque solo volveria a publicar la app actual sin transcripcion, escrituras a Sheets/Docs ni respuesta de IA.
+- Proximo paso: corregir el nombre del secret y conectar el codigo recibido a una ruta HTTP que reciba audio y devuelva una respuesta JSON al sitio; luego volver a hacer build y deploy.
+
 ### 2026-12-06 - Corregido contador de grabacion
 
 - El contador ahora se detiene inmediatamente cuando se pulsa el boton para finalizar la nota; el evento `MediaRecorder.onstop` conserva la limpieza como respaldo.
