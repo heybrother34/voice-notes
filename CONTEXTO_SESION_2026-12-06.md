@@ -202,6 +202,15 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Deploy Worker: `fcbcab7f-9924-4f4a-bbc8-89f694f4bb01`; formulario y certificado verificados en HTML publicado.
 - El progreso se reanuda en el mismo navegador mediante un participantId local; no hay login, por lo que cambiar de dispositivo no recupera automaticamente la identidad.
 
+### 2026-12-07 - Backend de notificaciones push migrado
+
+- Se creo KV dedicado para las suscripciones y se migraron las rutas push al Worker Cloudflare.
+- Se generaron y guardaron secrets VAPID coincidentes sin imprimir valores.
+- La ruta `/api/push/vapid-public-key` responde `200`; `POST /subscribe` valida body con `400`; `/send` rechaza peticiones sin `PUSH_SEND_SECRET` con `401`.
+- No se creo ninguna suscripcion ni se envio push real. El boton todavia debe probarse en el navegador de la persona.
+- El backend ya funciona; si la UI sigue diciendo `Avisos no disponibles`, revisar soporte/capacidades del navegador y HTTPS. En iPhone, instalar la web app en Home Screen para habilitar Web Push.
+- Horario de buenos dias y recordatorio de medicina (8:00 AM America/Panama) todavia no tiene cron conectado.
+
 ### 2026-12-07 - Push migrado al Cloudflare Worker
 
 - El backend anterior de push solo estaba implementado para Netlify; el Worker no exponia `/api/push/*`, por eso el boton parecia no disponible.
