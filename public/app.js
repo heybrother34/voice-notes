@@ -26,8 +26,6 @@ let selectedPhoto;
 let photoPreviewUrl;
 let toastTimer;
 
-const elviaWebhookUrl = "https://n8n.tonyulloamedia.com/webhook/elvia-web-voice";
-
 async function enablePushNotifications() {
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
     showToast("Este navegador no admite avisos push");
@@ -315,20 +313,14 @@ document.querySelector("#save").addEventListener("click", async (event) => {
     const response = await fetch("/api/voice-notes", { method: "POST", body: form });
     if (!response.ok) throw new Error("No se pudo guardar la nota");
 
-    const n8nForm = new FormData();
-    n8nForm.append("audio", draftBlob, "voice-note.webm");
-    n8nForm.append("title", title.value.trim());
-    n8nForm.append("kind", "audio");
-    const n8nResponse = await fetch(elviaWebhookUrl, { method: "POST", body: n8nForm });
-    if (!n8nResponse.ok) throw new Error("No se pudo procesar la nota con Elvia");
+    const processForm = new FormData();
+    processForm.append("audio", draftBlob, "voice-note.webm");
+    processForm.append("title", title.value.trim());
+    const processResponse = await fetch("/api/elvia/process-audio", { method: "POST", body: processForm });
+    const result = await processResponse.json().catch(() => ({}));
+    if (!processResponse.ok) throw new Error(result.code || "No se pudo procesar la nota con Elvia");
 
-    let elviaReply = "";
-    try {
-      const result = await n8nResponse.json();
-      elviaReply = result.reply || result.output || result.text || "";
-    } catch {
-      elviaReply = "";
-    }
+    const elviaReply = result.reply || "";
 
     if (elviaReply) {
       elviaResponseText.textContent = elviaReply;
@@ -339,7 +331,7 @@ document.querySelector("#save").addEventListener("click", async (event) => {
     showToast("Nota guardada y enviada a Elvia");
     await loadArchive();
   } catch {
-    recordHint.textContent = "No se pudo guardar. Inténtalo de nuevo.";
+    recordHint.textContent = "La nota pudo guardarse, pero no se pudo procesar. Inténtalo de nuevo.";
   } finally {
     button.disabled = false;
   }

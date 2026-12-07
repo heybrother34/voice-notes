@@ -1,5 +1,6 @@
 import { onRequestGet as listVoiceNotes, onRequestPost as saveVoiceNote } from "../functions/api/voice-notes/index.js";
 import { onRequestGet as getVoiceNote } from "../functions/api/voice-notes/[id].js";
+import { onRequestPost as processElviaAudio } from "../functions/api/elvia/process-audio.js";
 
 export default {
   async fetch(request, env) {
@@ -9,6 +10,11 @@ export default {
       if (request.method === "GET") return listVoiceNotes({ request, env });
       if (request.method === "POST") return saveVoiceNote({ request, env });
       return new Response("Method not allowed", { status: 405, headers: { allow: "GET, POST" } });
+    }
+
+    if (url.pathname === "/api/elvia/process-audio") {
+      if (request.method === "POST") return processElviaAudio({ request, env });
+      return new Response("Method not allowed", { status: 405, headers: { allow: "POST" } });
     }
 
     const noteMatch = url.pathname.match(/^\/api\/voice-notes\/([^/]+)$/);

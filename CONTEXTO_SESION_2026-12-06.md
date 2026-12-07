@@ -145,3 +145,12 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Validacion: sintaxis de `public/app.js` y dry-run de Wrangler pasaron.
 - Despliegue directo completado al Worker `voice-notes`; verifique HTML y JS publicados con HTTP 200.
 - Pendiente: integrar el modulo JavaScript completo de OpenAI/Google con una ruta web dedicada y probar una nota real.
+
+### 2026-12-06 - Pipeline de audio web desplegado
+
+- Se creo `POST /api/elvia/process-audio` como ruta del Worker. Acepta multipart con el archivo `audio`, transcribe con Whisper, llama al modelo OpenAI estructurado y devuelve `transcript` y `reply` al frontend.
+- La ruta lee historial de la hoja Interacciones y guarda transcripcion, respuesta, estado emocional, planes, personas y relaciones en una nueva fila. Si la respuesta incluye un recuerdo, agrega el capitulo al Google Doc del libro familiar.
+- El frontend ahora conserva el guardado del audio en Drive y despues llama a esta ruta del mismo origen; ya no usa el webhook n8n para este boton ni envia respuesta por Telegram.
+- Build/sintaxis y `wrangler deploy --dry-run` pasaron. Worker desplegado en version `297d0763-5143-40c2-91cd-326f433ffa39`.
+- Prueba no destructiva: POST vacio al endpoint devuelve `400 Audio file is required`, confirmando que el endpoint esta montado. No se envio audio real, no se consumio OpenAI ni se escribio en Sheets/Docs.
+- Pendiente: grabar una nota real y verificar el recorrido completo. La actualizacion del documento de arbol familiar, sincronizacion del PDF y cron/Telegram del workflow original aun no se migraron a la ruta web.
