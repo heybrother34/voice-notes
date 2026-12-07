@@ -168,8 +168,14 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Se desplego un endpoint no destructivo `GET /api/elvia/google-check`.
 - La hoja de Interacciones es legible: `spreadsheetRead: true`.
 - El documento del arbol familiar es legible: `familyTreeDocRead: true`.
-- El documento principal del libro familiar no es legible: `familyDocRead: false`.
-- El bloqueo actual es el acceso al Doc principal, no falta Sheet ni arbol familiar. Compartirlo con el `client_email` como Editor debe resolverlo; tambien puede comprobarse que el ID corresponde al documento esperado.
+- El documento principal del libro familiar es legible: `familyDocRead: true`.
+- El bloqueante del Doc principal quedo resuelto al compartirlo con el `client_email` de la cuenta de servicio como Editor.
+
+### 2026-12-07 - Acceso completo a Google confirmado
+
+- La reconsulta de `GET /api/elvia/google-check` respondio `HTTP 200` con `ok: true`.
+- Sheets, el Doc principal y el Doc del arbol familiar estan accesibles por la cuenta de servicio.
+- El siguiente paso debe ser una grabacion nueva; no se debe reenviar `Nueva grabacion 87.m4a`, que ya genero la fila anterior.
 
 ### 2026-12-06 - Prueba real con Nueva grabacion 87.m4a
 
