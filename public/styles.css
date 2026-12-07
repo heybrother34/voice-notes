@@ -18,7 +18,7 @@ body { margin: 0; min-height: 100vh; color: var(--text); background: radial-grad
 @media (max-width: 620px) { .shell { width: min(100% - 28px, 920px); padding-top: 20px; }.status { font-size: 8px; }.recorder { min-height: 390px; }.record-button { width: 136px; height: 136px; }.note { grid-template-columns: 1fr; gap: 12px; }.note audio { width: 100%; } }
 
 .brand { color: inherit; text-decoration: none; }
-.view-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 440px; margin: 28px auto 0; padding: 4px; border: 1px solid var(--line); background: #111116; }
+.view-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 560px; margin: 28px auto 0; padding: 4px; border: 1px solid var(--line); background: #111116; }
 .view-tab { min-height: 40px; border: 0; color: var(--muted); background: transparent; font: 12px "DM Mono", monospace; cursor: pointer; }
 .view-tab:hover, .view-tab:focus-visible { color: var(--text); }
 .view-tab.is-active { color: #141416; background: var(--text); }
@@ -74,6 +74,13 @@ body { margin: 0; min-height: 100vh; color: var(--text); background: radial-grad
 .challenge-actions { margin-top: 16px; }
 .challenge-status { margin: 0; color: #a7d6a5; font-size: 12px; }
 .challenge-note { color: var(--muted); font: 11px "DM Mono", monospace; }
+.circuit-progress { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; max-width: 700px; margin: 0 0 14px; align-items: center; }
+.circuit-position, .circuit-completed-count { margin: 0; color: var(--text); font: 12px "DM Mono", monospace; }
+.circuit-completed-count { color: var(--muted); text-align: right; }
+.circuit-progress progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: #a7d6a5; }
+.circuit-card textarea { font-size: 17px; }
+.circuit-navigation { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.circuit-navigation button:disabled { opacity: .45; cursor: default; }
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 5; max-width: min(360px, calc(100vw - 32px)); padding: 13px 16px; border: 1px solid #45454c; color: var(--text); background: #202026; font: 12px "DM Mono", monospace; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s; }
 .toast.is-visible { opacity: 1; transform: translateY(0); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

@@ -184,3 +184,11 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - No se guardo transcripcion ni respuesta en este log por privacidad.
 - La nota y fila de Sheets ya existen; no volver a enviar este mismo audio para evitar duplicar la fila.
 - Accion necesaria: compartir el Google Doc del libro familiar con el `client_email` de la cuenta de servicio como Editor y confirmar que Google Docs API este habilitada. Luego probar con una grabacion nueva.
+
+### 2026-12-07 - Circuito de 20 actividades cognitivas
+
+- Se amplio el banco de retos a 20 y se agrego una pestaña independiente `Circuito` para recorrerlos en secuencia, conservando el reto diario original.
+- El circuito tiene navegación anterior/siguiente, respuesta por actividad, marca de completado y progreso guardado localmente.
+- Validacion: `node --check public/app.js` y `wrangler deploy --dry-run` pasaron.
+- Deploy Worker: `58e0b0a2-45bb-4d14-929b-f7fa61c7a9b9`.
+- Verificacion publica: HTTP 200; la pagina incluye el panel Circuito y el JS contiene 20 actividades.

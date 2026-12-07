@@ -110,6 +110,12 @@ const challenges = [
   { category: "Creatividad", title: "Usa algo de otra manera", prompt: "Piensa en tres usos distintos para una taza vacía y anótalos." },
   { category: "Lenguaje", title: "Describe sin nombrar", prompt: "Describe tu fruta favorita sin decir su nombre. Menciona su forma, textura y sabor." },
   { category: "Razonamiento", title: "Agrupa y explica", prompt: "Agrupa estas palabras en dos conjuntos y explica por qué: llave, manzana, pera, candado, uva, puerta." },
+  { category: "Memoria", title: "La maleta viajera", prompt: "Lee una vez: sombrero, mapa, limón, cámara y bufanda. Tapa la pantalla y escribe todos los objetos que recuerdes." },
+  { category: "Atención", title: "Semáforo de letras", prompt: "Cuenta cuántas letras E aparecen aquí: El tren verde espera en el andén mientras llueve." },
+  { category: "Razonamiento", title: "Tres pistas", prompt: "La taza está a la izquierda del libro. La cuchara está a la derecha del libro. ¿Qué objeto queda en el centro?" },
+  { category: "Cálculo", title: "Cuenta regresiva", prompt: "Empieza en 84 y resta 6 cada vez hasta llegar a 48. Puedes decir la serie en voz alta o escribirla." },
+  { category: "Creatividad", title: "Historia relámpago", prompt: "Inventa una historia divertida de tres frases que incluya estas palabras: paraguas, galleta y bicicleta." },
+  { category: "Lenguaje", title: "Palabras encadenadas", prompt: "Escribe cinco palabras: cada palabra nueva debe empezar con la última letra de la palabra anterior. Empieza con CASA." },
 ];
 
 function localDateKey(date = new Date()) {
@@ -446,8 +452,81 @@ function initChallenge() {
   });
 }
 
+function initCircuit() {
+  const storageKey = "elvia-cognitive-circuit-v1";
+  const position = document.querySelector("#circuit-position");
+  const completedCount = document.querySelector("#circuit-completed-count");
+  const progressBar = document.querySelector("#circuit-progress-bar");
+  const category = document.querySelector("#circuit-category");
+  const title = document.querySelector("#circuit-title");
+  const prompt = document.querySelector("#circuit-prompt");
+  const response = document.querySelector("#circuit-response");
+  const status = document.querySelector("#circuit-status");
+  const completeButton = document.querySelector("#circuit-complete");
+  const previousButton = document.querySelector("#circuit-previous");
+  const nextButton = document.querySelector("#circuit-next");
+  let state = { index: 0, completed: [], responses: [] };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    if (Number.isInteger(saved.index)) state.index = Math.min(Math.max(saved.index, 0), challenges.length - 1);
+    if (Array.isArray(saved.completed)) state.completed = saved.completed;
+    if (Array.isArray(saved.responses)) state.responses = saved.responses;
+  } catch {
+    state = { index: 0, completed: [], responses: [] };
+  }
+
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Circuit progress remains available for this session. */ }
+  }
+
+  function render() {
+    const challenge = challenges[state.index];
+    position.textContent = `Actividad ${state.index + 1} de ${challenges.length}`;
+    const completed = state.completed.filter(Boolean).length;
+    completedCount.textContent = `${completed} completadas`;
+    progressBar.value = completed;
+    category.textContent = challenge.category;
+    title.textContent = challenge.title;
+    prompt.textContent = challenge.prompt;
+    response.value = state.responses[state.index] || "";
+    const isComplete = Boolean(state.completed[state.index]);
+    status.textContent = isComplete ? "Actividad completada" : "A tu ritmo, sin presión";
+    completeButton.textContent = isComplete ? "Completada ✓" : "Marcar como hecho ✓";
+    completeButton.disabled = isComplete;
+    previousButton.disabled = state.index === 0;
+    nextButton.disabled = state.index === challenges.length - 1;
+    persist();
+  }
+
+  response.addEventListener("input", () => {
+    state.responses[state.index] = response.value;
+    persist();
+  });
+
+  completeButton.addEventListener("click", () => {
+    state.completed[state.index] = true;
+    render();
+    showToast("¡Reto completado!");
+  });
+
+  previousButton.addEventListener("click", () => {
+    if (state.index === 0) return;
+    state.index -= 1;
+    render();
+  });
+
+  nextButton.addEventListener("click", () => {
+    if (state.index >= challenges.length - 1) return;
+    state.index += 1;
+    render();
+  });
+
+  render();
+}
+
 const initialView = location.hash.slice(1);
-setView(["voice", "messages", "challenge"].includes(initialView) ? initialView : "voice");
+setView(["voice", "messages", "challenge", "circuit"].includes(initialView) ? initialView : "voice");
 checkMicrophonePermission();
 updateNotificationButton();
 document.querySelector("#notification-button")?.addEventListener("click", () => {
@@ -457,4 +536,5 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 initChallenge();
+initCircuit();
 loadArchive();

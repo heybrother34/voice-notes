@@ -24,6 +24,7 @@
         <button class="view-tab is-active" type="button" data-view="voice" aria-pressed="true">Voz</button>
         <button class="view-tab" type="button" data-view="messages" aria-pressed="false">Mensajes</button>
         <button class="view-tab" type="button" data-view="challenge" aria-pressed="false">Reto diario</button>
+        <button class="view-tab" type="button" data-view="circuit" aria-pressed="false">Circuito</button>
       </nav>
       <section id="voice-view" class="view-panel" data-panel="voice">
         <div class="view-heading"><p class="eyebrow">TU ARCHIVO PERSONAL</p><h1>Guarda lo que<br /><em>quieres recordar.</em></h1></div>
@@ -69,6 +70,34 @@
           <div class="challenge-actions"><p id="challenge-status" class="challenge-status" aria-live="polite"></p><button id="complete-challenge" class="save-button" type="button">Marcar como hecho <span aria-hidden="true">✓</span></button></div>
         </article>
         <p class="challenge-note">Un ejercicio breve de atención y memoria. No es una evaluación.</p>
+      </section>
+      <section id="circuit-view" class="view-panel" data-panel="circuit" hidden>
+        <div class="view-heading compact-heading">
+          <p class="eyebrow">JUEGO DE DEMOSTRACIÓN</p>
+          <h1>Un circuito de <em>20 retos.</em></h1>
+          <p class="view-copy">Avanza a tu ritmo. Puedes escribir la respuesta o decirla en voz alta.</p>
+        </div>
+        <div class="circuit-progress">
+          <p id="circuit-position" class="circuit-position">Actividad 1 de 20</p>
+          <p id="circuit-completed-count" class="circuit-completed-count">0 completadas</p>
+          <progress id="circuit-progress-bar" max="20" value="0" aria-label="Progreso del circuito"></progress>
+        </div>
+        <article class="challenge-card circuit-card">
+          <div class="challenge-topline"><span id="circuit-category" class="challenge-category"></span><span class="challenge-duration">2 MIN</span></div>
+          <h2 id="circuit-title"></h2>
+          <p id="circuit-prompt" class="challenge-prompt"></p>
+          <label class="challenge-label" for="circuit-response">Tu respuesta</label>
+          <textarea id="circuit-response" maxlength="1000" rows="3" placeholder="Escribe aquí o resuélvelo en voz alta…"></textarea>
+          <div class="challenge-actions">
+            <p id="circuit-status" class="challenge-status" aria-live="polite"></p>
+            <button id="circuit-complete" class="save-button" type="button">Marcar como hecho <span aria-hidden="true">✓</span></button>
+          </div>
+          <div class="circuit-navigation">
+            <button id="circuit-previous" class="text-button" type="button">← Anterior</button>
+            <button id="circuit-next" class="save-button" type="button">Siguiente →</button>
+          </div>
+        </article>
+        <p class="challenge-note">Son juegos breves de memoria, atención, lenguaje y razonamiento. No son una evaluación.</p>
       </section>
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>
