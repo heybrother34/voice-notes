@@ -163,6 +163,14 @@ La API devuelve un error generico junto con un codigo no sensible: `configuratio
 - Prueba no destructiva: POST vacio devuelve `400 Audio file is required`.
 - Pendiente: reintentar desde la nota ya grabada y capturar el codigo visible (`openai_transcription_*`, `openai_chat_*`, `google_auth_*`, `google_sheets_*`, etc.) para localizar la causa real.
 
+### 2026-12-06 - Acceso Google verificado por metadatos
+
+- Se desplego un endpoint no destructivo `GET /api/elvia/google-check`.
+- La hoja de Interacciones es legible: `spreadsheetRead: true`.
+- El documento del arbol familiar es legible: `familyTreeDocRead: true`.
+- El documento principal del libro familiar no es legible: `familyDocRead: false`.
+- El bloqueo actual es el acceso al Doc principal, no falta Sheet ni arbol familiar. Compartirlo con el `client_email` como Editor debe resolverlo; tambien puede comprobarse que el ID corresponde al documento esperado.
+
 ### 2026-12-06 - Prueba real con Nueva grabacion 87.m4a
 
 - El POST de almacenamiento en Drive respondio `201`.

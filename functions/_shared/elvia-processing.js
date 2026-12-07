@@ -227,6 +227,33 @@ async function appendTextToDoc(token, documentId, text) {
   if (!response.ok) throw new Error(`Google Docs append failed: ${response.status}`);
 }
 
+export async function checkElviaGoogleAccess(env) {
+  const cfg = config(env);
+  const token = await getGoogleAccessToken(cfg.serviceAccountJson);
+
+  const spreadsheetRange = encodeRange(`${cfg.sheetName}!1:1`);
+  const sheetResponse = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.spreadsheetId}/values/${spreadsheetRange}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+
+  const familyDocResponse = await fetch(`https://docs.googleapis.com/v1/documents/${cfg.familyBookDocId}?fields=title,documentId`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+
+  const familyTreeDocResponse = await fetch(`https://docs.googleapis.com/v1/documents/${cfg.familyTreeDocId}?fields=title,documentId`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+
+  return Response.json({
+    ok: sheetResponse.ok && familyDocResponse.ok && familyTreeDocResponse.ok,
+    spreadsheetRead: sheetResponse.ok,
+    familyDocRead: familyDocResponse.ok,
+    familyTreeDocRead: familyTreeDocResponse.ok
+  }, {
+    status: sheetResponse.ok && familyDocResponse.ok && familyTreeDocResponse.ok ? 200 : 403
+  });
+}
+
 export async function processElviaWebAudio(request, env) {
   const cfg = config(env);
   const form = await request.formData();
